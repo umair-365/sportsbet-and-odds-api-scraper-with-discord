@@ -1,0 +1,11 @@
+AUTHORIZATION=auth_token
+AFL_H2H_TOKEN=discord_channel_token
+AFL_LINE_TOKEN=discord_channel_token
+AFL_TOTAL_TOKEN=discord_channel_token
+NRL_H2H_TOKEN=discord_channel_token
+NRL_LINE_TOKEN=discord_channel_token
+NRL_TOTAL_TOKEN=discord_channel_token
+NRLW_H2H_TOKEN=discord_channel_token
+NRLW_LINE_TOKEN=discord_channel_token
+NRLW_TOTAL_TOKEN=discord_channel_token
+ODDS_API_KEY=odds-api-key
