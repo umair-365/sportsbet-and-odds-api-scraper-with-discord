@@ -2,8 +2,6 @@ import scrapy
 from datetime import datetime
 from utils_.helper import *
 from logger.logger_setup import setup_logger
-import os
-from dotenv import load_dotenv
 
 
 class SportsBetSpider(scrapy.Spider):
@@ -101,8 +99,8 @@ class SportsBetSpider(scrapy.Spider):
                     callback=self.parse_matches,
                     headers=self.headers,
                     meta={
-                        'league name': response.meta['league_name'],
-                        'league url': response.meta['league_url'],
+                        'league name': response.meta['league name'],
+                        'league url': response.meta['league url'],
                     }
                 )
 
@@ -132,18 +130,20 @@ class SportsBetSpider(scrapy.Spider):
             if market_name == 'Head to Head':
                 prices = market.css('.priceText_f71sibe ::text').getall()
                 for i, val in enumerate(prices):
-                    match_info[f'team{i + 1} h2h'] = val
+                    match_info[f'team{i + 1} h2h'] = float(val)
 
             elif market_name == 'Line' and both_team_values:
-                match_info['line handicap'] = both_team_values[0].split('(')[1].rstrip(')')
+                match_info['team1 line handicap'] = float(both_team_values[0].split('(')[1].rstrip(')'))
+                match_info['team2 line handicap'] = float(both_team_values[1].split('(')[1].rstrip(')'))
                 for i, val in enumerate(both_team_values[2:]):
-                    match_info[f'team{i + 1} line'] = val
+                    match_info[f'team{i + 1} line'] = float(val)
 
             elif market_name in ['Total Game Points - Over/Under', 'Total Match Points'] and both_team_values:
-                match_info['total points handicap'] = both_team_values[0].split('(')[1].rstrip(')')
+                match_info['team1 total points handicap'] = float(both_team_values[0].split('(')[1].rstrip(')'))
+                match_info['team2 total points handicap'] = float(both_team_values[1].split('(')[1].rstrip(')'))
                 for i, value in enumerate(both_team_values[:2]):
                     key = value.split(' ')[0].lower()
-                    match_info[f'{key}'] = both_team_values[i+2]
+                    match_info[f'{key}'] = float(both_team_values[i+2])
 
         check_match_exist_and_send_notification([match_info], round_value)
 

@@ -15,14 +15,15 @@ class ApiScraper:
     logger = setup_logger()
     nearest_match_time = None
 
-    def start_scraper(self):
+    def start_scraper(self, leagues=None):
         self.nearest_match_time = None
-        all_leagues = ['aussierules_afl', 'rugbyleague_nrl']
+        all_leagues = leagues or ['aussierules_afl', 'rugbyleague_nrl']
         self.logger.info("Starting Odds-API scrapper")
 
         for league in all_leagues:
             self.logger.info(f"Parsing Leagues {league}")
             scraper_api = f'https://api.the-odds-api.com/v4/sports/{league}/odds/?apiKey={os.getenv("ODDS_API_KEY")}&regions=au&markets=h2h,spreads,totals'
+
             resp = requests.get(url=scraper_api)
 
             if int(resp.headers['X-Requests-Remaining']) > 20 or resp.status_code == 200:
@@ -36,11 +37,12 @@ class ApiScraper:
 
                 for match in all_matches:
                     all_bookmakers = match['bookmakers']
-                    for bookmaker in all_bookmakers:
+                    bookmakers = ['betfair_ex_au', 'bet365_au', 'tab']
+                    required_bookmakers = [v for v in all_bookmakers if v['key'] in bookmakers]
+                    for bookmaker in required_bookmakers:
                         match_info = self.fetch_data(bookmaker, match)
                         check_match_exist_and_send_notification([match_info], round_value='')
             else:
-                self.logger.error(f"Odd-API credits are going to end")
                 self.logger.error(f"Status Code: {resp.status_code}, Message: {resp.text}")
 
     def fetch_data(self, bookmaker, match):
@@ -62,13 +64,15 @@ class ApiScraper:
                 match_info['team1 h2h'] = market['outcomes'][1]['price']
                 match_info['team2 h2h'] = market['outcomes'][0]['price']
             elif market['key'] == 'spreads':
-                match_info['line handicap'] = market['outcomes'][1]['point']
                 match_info['team1 line'] = market['outcomes'][1]['price']
+                match_info['team 1 line handicap'] = market['outcomes'][1]['point']
                 match_info['team2 line'] = market['outcomes'][0]['price']
+                match_info['team 2 line handicap'] = market['outcomes'][0]['point']
             elif market['key'] == 'totals':
-                match_info['total points handicap'] = market['outcomes'][0]['point']
                 match_info[market['outcomes'][0]['name'].lower()] = market['outcomes'][0]['price']
+                match_info['team 1 total points handicap'] = market['outcomes'][0]['point']
                 match_info[market['outcomes'][1]['name'].lower()] = market['outcomes'][1]['price']
+                match_info['team 2 total points handicap'] = market['outcomes'][1]['point']
 
         return match_info
 
